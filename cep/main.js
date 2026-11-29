@@ -142,7 +142,7 @@
       sizeView();
     }
     if (fs.existsSync(done)) { window.RAMPCACHE && RAMPCACHE.touch(fs, dir); load(); return; }
-    try { fs.mkdirSync(dir, { recursive: true }); } catch (e) {}
+    try { if (window.RAMPCACHE) RAMPCACHE.mkdirp(fs, path, dir); else fs.mkdirSync(dir, { recursive: true }); } catch (e) {}
     showLoad('Making preview frames…');
     var vf = 'scale=' + (pv.w >= pv.h ? '-2:' + Math.round(PH * 9 / 16) : '-2:' + PH) + ':flags=bilinear';
     var p = cp.spawn(ff, ['-v', 'error', '-y', '-ss', String(t0), '-t', String(span), '-i', pv.path, '-vf', vf, '-q:v', '5', '-vsync', '0', path.join(dir, 'f_%05d.jpg')]);
