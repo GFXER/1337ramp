@@ -82,7 +82,16 @@ function r1337_parse(t) {
     }
     err('unterminated string');
   }
-  function num() { var m = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?/.exec(t.substr(i)); if (!m) err('bad number'); i += m[0].length; return parseFloat(m[0]); }
+  // scan the number in place: a regex on t.substr(i) copied the rest of the payload for every number (quadratic on long src arrays)
+  function digits() { var s = i; while (i < n) { var d = t.charCodeAt(i); if (d < 48 || d > 57) break; i++; } return i - s; }
+  function num() {
+    var s = i;
+    if (t.charAt(i) === '-') i++;
+    if (t.charAt(i) === '0') i++; else if (!digits()) err('bad number', s);
+    if (t.charAt(i) === '.') { i++; if (!digits()) err('bad number', s); }
+    if (t.charAt(i) === 'e' || t.charAt(i) === 'E') { i++; if (t.charAt(i) === '+' || t.charAt(i) === '-') i++; if (!digits()) err('bad number', s); }
+    return parseFloat(t.substring(s, i));
+  }
   function lit(w, v) { if (t.substr(i, w.length) !== w) err('unexpected token'); i += w.length; return v; }
   function val() {
     ws(); if (i >= n) err('unexpected end');

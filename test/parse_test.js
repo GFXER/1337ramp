@@ -16,4 +16,13 @@ assert.throws(() => P('{"itemId":5,"__proto__":{"blend":"pixel"}}'), /reserved k
 assert.throws(() => P('{"a"}'), /expected : at 4$/, 'position of a missing colon');
 assert.throws(() => P('[1 2]'), /expected , or \] at 3$/, 'position of a missing comma');
 assert.throws(() => P('"a\\q"'), /bad escape at 3$/, 'position of a bad escape');
-console.log('parse_test: ' + (7 + bad.length) + ' checks passed');
+// numbers: same values as JSON.parse, and malformed ones rejected at the number's start
+const nums = [0, -0, 1, -1, 0.5, -0.25, 123456789, 1e21, 1.5e-7, -2.5E+3, 0.1 + 0.2, Math.PI, Number.MAX_SAFE_INTEGER];
+const numText = '[' + nums.map(String).join(',') + ',1E5,2e-0,-0.0]';
+assert.deepStrictEqual(Array.from(P(numText)), JSON.parse(numText), 'numbers match JSON.parse');
+const badNums = ['-', '1.', '.5', '1e', '1e+', '-a', '+1', '1.e3'];
+for (const b of badNums) assert.throws(() => P('[' + b + ']'), /Bad settings JSON: (bad number|unexpected token) at 1$/, 'rejects number ' + b);
+// a long ramp: 200k source times still parse to the same array
+const big = Array.from({ length: 200000 }, (_, k) => k / 59.94);
+assert.deepStrictEqual(Array.from(P(JSON.stringify({ src: big })).src), big, '200k-number src array');
+console.log('parse_test: ' + (7 + bad.length + 2 + badNums.length) + ' checks passed');
