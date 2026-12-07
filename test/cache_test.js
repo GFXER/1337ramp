@@ -31,7 +31,14 @@ const nested = path.join(base, 'fresh-tmp', '1337ramp', 'eeeeeeeeeeee');
 assert.throws(() => node8fs.mkdirSync(nested, { recursive: true }), /ENOENT/, 'the Node 8 stand-in really ignores recursive');
 C.mkdirp(node8fs, path, nested); C.mkdirp(node8fs, path, nested);  // second call is a no-op
 assert.ok(fs.statSync(nested).isDirectory(), 'mkdirp creates missing parents without { recursive }');
+// a delete that fails halfway (a frame locked on Windows) must not leave the .done marker behind
+const locked = mk('ffffffffffff', 30); fs.writeFileSync(path.join(locked, '.done'), ''); fs.writeFileSync(path.join(locked, 'f_00001.jpg'), 'x');
+fs.utimesSync(locked, t, t);
+const lockfs = Object.assign({}, node8fs, { unlinkSync: (p) => { if (/f_00001\.jpg$/.test(p)) throw Object.assign(new Error('EBUSY'), { code: 'EBUSY' }); return fs.unlinkSync(p); },
+  readdirSync: (p) => fs.readdirSync(p).reverse() });   // .done listed last, so the order alone can't save it
+assert.strictEqual(C.prune(lockfs, path, base, 14), 0, 'a failed delete is not counted');
+assert.ok(fs.existsSync(locked) && !fs.existsSync(path.join(locked, '.done')), 'half-deleted folder keeps no .done marker');
 C.rmTree(node8fs, path, path.join(base, 'never-existed'));   // force semantics: no throw
 C.rmTree(node8fs, path, base);
 assert.ok(!fs.existsSync(base), 'rmTree fallback removes the whole test dir');
-console.log('cache_test: 13 checks passed');
+console.log('cache_test: 15 checks passed');

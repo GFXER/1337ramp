@@ -30,6 +30,8 @@
       var d = path.join(base, n), st;
       try { st = fs.statSync(d); } catch (e) { return; }
       if (!st.isDirectory() || st.mtime.getTime() >= cutoff) return;
+      // drop the .done marker first: if a locked frame stops the delete halfway, the folder is rebuilt, never loaded half empty
+      try { fs.unlinkSync(path.join(d, '.done')); } catch (e) {}
       try { rmTree(fs, path, d); removed++; } catch (e) {}
     });
     return removed;
