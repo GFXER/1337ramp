@@ -66,7 +66,7 @@ function r1337_state() {
 // strict JSON reader (ES3, no eval): plain data only -> objects, arrays, strings, numbers, true/false/null
 function r1337_parse(t) {
   var i = 0, n = t.length;
-  function err(m) { throw new Error('Bad settings JSON: ' + m + ' at ' + i); }
+  function err(m, at) { throw new Error('Bad settings JSON: ' + m + ' at ' + (at === undefined ? i : at)); }
   function ws() { while (i < n) { var c = t.charAt(i); if (c === ' ' || c === '\t' || c === '\n' || c === '\r') i++; else break; } }
   function str() {
     var out = ''; i++;
@@ -77,8 +77,8 @@ function r1337_parse(t) {
         var e = t.charAt(i++);
         if (e === 'n') out += '\n'; else if (e === 't') out += '\t'; else if (e === 'r') out += '\r'; else if (e === 'b') out += '\b'; else if (e === 'f') out += '\f';
         else if (e === 'u') { var h = t.substr(i, 4); if (!/^[0-9a-fA-F]{4}$/.test(h)) err('bad \\u escape'); out += String.fromCharCode(parseInt(h, 16)); i += 4; }
-        else if (e === '"' || e === '\\' || e === '/') out += e; else err('bad escape');
-      } else if (c < ' ') err('control character in string'); else out += c;
+        else if (e === '"' || e === '\\' || e === '/') out += e; else err('bad escape', i - 1);
+      } else if (c < ' ') err('control character in string', i - 1); else out += c;
     }
     err('unterminated string');
   }
@@ -88,10 +88,10 @@ function r1337_parse(t) {
     ws(); if (i >= n) err('unexpected end');
     var c = t.charAt(i);
     if (c === '{') { i++; var o = {}; ws(); if (t.charAt(i) === '}') { i++; return o; }
-      for (;;) { ws(); if (t.charAt(i) !== '"') err('expected key'); var k = str(); ws(); if (t.charAt(i++) !== ':') err('expected :'); o[k] = val(); ws();
-        var d = t.charAt(i++); if (d === '}') return o; if (d !== ',') err('expected , or }'); } }
+      for (;;) { ws(); if (t.charAt(i) !== '"') err('expected key'); var k0 = i, k = str(); if (k === '__proto__') err('reserved key', k0); ws(); if (t.charAt(i++) !== ':') err('expected :', i - 1); o[k] = val(); ws();
+        var d = t.charAt(i++); if (d === '}') return o; if (d !== ',') err('expected , or }', i - 1); } }
     if (c === '[') { i++; var a = []; ws(); if (t.charAt(i) === ']') { i++; return a; }
-      for (;;) { a.push(val()); ws(); var d2 = t.charAt(i++); if (d2 === ']') return a; if (d2 !== ',') err('expected , or ]'); } }
+      for (;;) { a.push(val()); ws(); var d2 = t.charAt(i++); if (d2 === ']') return a; if (d2 !== ',') err('expected , or ]', i - 1); } }
     if (c === '"') return str();
     if (c === 't') return lit('true', true); if (c === 'f') return lit('false', false); if (c === 'n') return lit('null', null);
     return num();

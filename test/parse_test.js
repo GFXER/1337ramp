@@ -10,4 +10,10 @@ assert.deepStrictEqual(JSON.parse(JSON.stringify(P(' {"a":[1,2,{"b":"\\u0259"}]}
 assert.strictEqual(P('-1.5e3'), -1500, 'exponent numbers');
 const bad = ['{"a":1,}', "{'a':1}", '{a:1}', '[1 2]', '{"a":1} x', 'alert(1)', '(function(){})()', '"unterminated', '01', 'tru', ''];
 for (const b of bad) assert.throws(() => P(b), /Bad settings JSON/, 'rejects ' + JSON.stringify(b));
-console.log('parse_test: ' + (3 + bad.length) + ' checks passed');
+// a "__proto__" key would swap the object's prototype instead of making an own key (JSON.parse keeps it as a key)
+assert.throws(() => P('{"itemId":5,"__proto__":{"blend":"pixel"}}'), /reserved key at 12$/, 'rejects a __proto__ key');
+// positions point at the offending character, not one past it
+assert.throws(() => P('{"a"}'), /expected : at 4$/, 'position of a missing colon');
+assert.throws(() => P('[1 2]'), /expected , or \] at 3$/, 'position of a missing comma');
+assert.throws(() => P('"a\\q"'), /bad escape at 3$/, 'position of a bad escape');
+console.log('parse_test: ' + (7 + bad.length) + ' checks passed');
